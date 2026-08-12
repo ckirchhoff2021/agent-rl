@@ -21,18 +21,46 @@ wheels/
 *.egg
 
 # Training outputs
-outputs/
-logs/
+*/outputs/*
+!*/outputs/.gitkeep
+*/logs/*
+!*/logs/.gitkeep
 *.log
 *.mp4
 *.png
 *.jpg
+*.jpeg
+*.gif
 *.jsonl
 *.bin
 *.safetensors
+*.pt
+*.pth
+*.ckpt
+*.pkl
+*.npy
+*.npz
+*.csv
+wandb/
+runs/
+*.prof
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
 
 # Environment
 .env
+.env.*
+!.env.example
 .venv
 venv/
 ENV/
+conda-meta/
