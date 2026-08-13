@@ -3,6 +3,13 @@
 
 ---
 ## 🎯 框架特性
+### SFT监督微调模块（当前稳定版本）
+- ✅ **轻量高效**：4bit QLoRA量化微调，0.8B模型单卡8GB显存即可运行，训练1epoch仅需10分钟左右
+- ✅ **原生多轮对话支持**：适配Qwen系列模型原生对话格式，自动区分user/assistant角色，支持工具调用格式训练
+- ✅ **完整微调闭环**：自动数据加载、训练、日志记录、准确率评估、checkpoint保存、模型推理验证全链路打通
+- ✅ **训练即所得**：训练完成的LoRA权重可以直接加载用于推理，无需额外合并处理
+- ✅ **效果验证工具**：内置准确率测试脚本和推理测试脚本，可直接验证微调后模型效果
+
 ### DPO离线偏好训练模块（当前稳定版本）
 - ✅ **轻量高效**：4bit QLoRA量化训练，0.8B模型单卡8GB显存即可运行，训练3epoch仅需7分钟左右
 - ✅ **原生多轮对话支持**：适配Qwen系列模型原生对话格式，自动区分user/assistant/tool角色，tool返回结果自动mask不计算loss，模型不会学习生成工具返回内容
@@ -20,6 +27,18 @@
 ## 📁 目录结构
 ```
 agent_rl/
+├── sft-train/                # SFT监督微调模块（稳定可用）
+│   ├── src/
+│   │   ├── data.py           # 数据加载模块：加载SFT训练数据集，适配对话格式
+│   │   └── model.py          # 模型加载模块：Qwen模型加载、4bit量化、LoRA配置
+│   ├── tests/                # 单元测试目录
+│   ├── outputs/              # 训练产物自动保存目录（git忽略）
+│   │   ├── checkpoints/      # 训练中间checkpoint
+│   │   └── final_lora/       # 最终训练完成的LoRA权重
+│   ├── logs/                 # 运行日志目录（git忽略）
+│   ├── train.py              # 训练入口脚本
+│   ├── test_inference.py     # 推理测试脚本：加载训练好的LoRA权重验证效果
+│   └── test_accuracy.py      # 准确率测试脚本：批量测试微调后模型准确率
 ├── dpo-train/                # DPO离线偏好训练模块（稳定可用）
 │   ├── src/
 │   │   ├── data.py           # 数据生成模块：自动生成单步工具、多步对话Agent偏好数据集
@@ -65,6 +84,32 @@ pip install transformers>=4.40.0 peft>=0.10.0 trl>=0.9.0 accelerate bitsandbytes
 pip install -r opd-train/requirements.txt
 ```
 
+### SFT监督微调流程
+#### 1. 准备训练数据
+将SFT训练数据整理为JSONL格式，每行一个对话样本，格式参考：
+```json
+{"messages": [{"role": "user", "content": "用户指令"}, {"role": "assistant", "content": "模型回复"}]}
+```
+修改`src/data.py`中的数据路径为你的数据集路径。
+
+#### 2. 启动SFT训练
+```bash
+cd sft-train
+python train.py
+```
+训练完成后LoRA权重自动保存到`outputs/final_lora/`目录。
+
+#### 3. 推理测试
+```bash
+python test_inference.py
+```
+
+#### 4. 准确率测试
+```bash
+python test_accuracy.py
+# 自动批量测试测试集样本，输出准确率指标
+```
+
 ### DPO离线训练流程
 #### 1. 运行单元测试（验证环境正常）
 ```bash
@@ -101,6 +146,12 @@ bash scripts/run_train.sh
 所有配置可以直接在对应模块修改：
 | 模块 | 配置项 | 默认值 | 说明 |
 |------|--------|--------|------|
+| SFT | 基础模型路径 | `Qwen/Qwen2.5-0.8B-Instruct` | 可修改为本地Qwen系列模型路径 |
+| SFT | 训练epoch | 1 | 可在`train.py`中修改`num_epochs`参数 |
+| SFT | batch size | 2 | 可根据显存大小调整，显存不足可以调小或增大`gradient_accumulation_steps` |
+| SFT | 最大序列长度 | 2048 | 长对话任务可适当调大，注意显存占用 |
+| SFT | LoRA参数 | r=8, alpha=16, dropout=0.05 | 可在`src/model.py`中调整LoRA配置 |
+| SFT | 学习率 | 2e-4 | SFT默认学习率，可根据数据集大小调整 |
 | DPO | 基础模型路径 | `Qwen/Qwen2.5-0.8B-Instruct` | 可修改为本地Qwen系列模型路径 |
 | DPO | 训练样本量 | 256条，75%多步轨迹+25%单步 | 可在`trainer.py`中修改`num_samples`和`multi_step_ratio` |
 | DPO | 训练epoch | 3 | 可在`train.py`中修改`num_epochs`参数 |
