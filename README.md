@@ -23,6 +23,14 @@
 - ✅ 对接沙箱环境实时代码执行反馈
 - ✅ 迭代式训练闭环
 
+### RLHF统一训练框架（rlhf-train，稳定可用）
+- ✅ **全流程覆盖**：统一实现SFT、DPO、OPD、GRPO全阶段RLHF训练算法
+- ✅ **模块化设计**：配置、数据加载、模型加载、训练逻辑、工具函数完全解耦，易于扩展新算法
+- ✅ **内置评估**：支持数学推理DeepMath基准测试，自动评估模型训练后效果
+- ✅ **低显存优化**：支持4bit/8bit量化、梯度检查点、梯度累积，单卡24GB显存即可训练7B模型
+- ✅ **全链路工具**：内置训练脚本、推理脚本、评估脚本、单元测试、示例配置全链路工具
+- ✅ **详细文档**：完整API文档和使用示例，快速上手自定义训练流程
+
 ---
 ## 📁 目录结构
 ```
@@ -68,6 +76,25 @@ agent_rl/
 │   ├── outputs/              # 训练产物目录（git忽略）
 │   ├── logs/                 # 运行日志目录（git忽略）
 │   └── requirements.txt      # OPD模块额外依赖
+├── rlhf-train/               # 统一RLHF训练框架（稳定可用）
+│   ├── rlhf_trainer/         # 核心代码目录
+│   │   ├── config.py         # 配置管理模块
+│   │   ├── data.py           # 数据加载与预处理模块
+│   │   ├── grpo.py           # GRPO在线强化学习算法实现
+│   │   ├── opd.py            # OPD在线策略蒸馏算法实现
+│   │   └── utils.py          # 通用工具函数（模型加载、量化、日志等）
+│   ├── configs/              # 训练配置文件目录
+│   ├── scripts/              # 训练/评估启动脚本
+│   ├── examples/             # 示例配置和使用示例
+│   ├── tests/                # 单元测试目录
+│   ├── outputs/              # 训练产物目录（git忽略，仅保留.gitkeep）
+│   ├── train.py              # 统一训练入口脚本
+│   ├── infer.py              # 模型推理脚本
+│   ├── evaluate_deepmath.py  # DeepMath数学推理基准评估脚本
+│   ├── test_*.py             # 算法单元测试脚本
+│   ├── DOCUMENTATION.md      # 完整API文档与使用说明
+│   ├── requirements.txt      # 依赖列表
+│   └── pyproject.toml        # 项目配置
 ├── .gitignore                # Git忽略规则
 └── README.md
 ```
@@ -139,6 +166,20 @@ python export_data.py
 ```bash
 cd opd-train
 bash scripts/run_train.sh
+```
+
+### RLHF统一框架使用
+```bash
+cd rlhf-train
+# 安装依赖
+pip install -r requirements.txt
+# SFT/DPO/OPD/GRPO训练示例参考examples/目录
+# 启动训练
+python train.py --config configs/your_config.yaml
+# 推理测试
+python infer.py --model_path outputs/final_model
+# DeepMath基准评估
+python evaluate_deepmath.py --model_path outputs/final_model
 ```
 
 ---

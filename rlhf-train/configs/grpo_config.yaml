@@ -1,0 +1,54 @@
+# GRPO Training Configuration (small test model)
+model:
+  model_name_or_path: "Qwen/Qwen2.5-0.5B-Instruct"
+  tokenizer_name: null
+  trust_remote_code: true
+  use_lora: true
+  lora_r: 8
+  lora_alpha: 16
+  lora_dropout: 0.05
+  lora_target_modules: ["q_proj", "v_proj"]
+  load_in_4bit: false
+  load_in_8bit: false
+  bf16: true
+  fp16: false
+  use_flash_attention: false
+  cache_dir: null
+
+data:
+  dataset_name_or_path: "json"
+  train_file: "./examples/train.jsonl"
+  eval_file: null
+  system_prompt: "You are a helpful assistant that answers questions accurately."
+  prompt_template: "<|im_start|>user\n{prompt}<|im_end|>\n<|im_start|>assistant\n"
+  max_prompt_length: 256
+  max_response_length: 256
+  max_sequence_length: 512
+  per_device_train_batch_size: 2
+  per_device_eval_batch_size: 2
+  num_generations: 4  # G in GRPO
+
+training:
+  algorithm: "grpo"
+  output_dir: "./outputs/grpo_qwen0.5b"
+  num_epochs: 2
+  learning_rate: 5.0e-6
+  lr_scheduler_type: "cosine"
+  warmup_ratio: 0.1
+  weight_decay: 0.01
+  max_grad_norm: 1.0
+  gradient_accumulation_steps: 2
+  logging_steps: 1
+  eval_steps: 50
+  save_steps: 100
+  save_total_limit: 3
+  seed: 42
+  resume_from_checkpoint: null
+  report_to: ["tensorboard"]
+  log_dir: "./outputs/grpo_qwen0.5b/logs"
+  reward_fn: "accuracy"  # built-in: accuracy, format, length, math
+  beta_kl: 0.04
+  gamma: 1.0
+  clip_range: 0.2
+  whiten_rewards: true
+  kl_estimator: "k1"
